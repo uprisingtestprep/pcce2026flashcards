@@ -209,6 +209,10 @@ function fitCard() {
   const inner = document.getElementById('card-inner');
   const front = inner.querySelector('.card-front');
   const back  = inner.querySelector('.card-back');
+  // Reset to base so previous card's height doesn't inflate the measurement
+  inner.style.minHeight = '260px';
+  front.style.minHeight = '260px';
+  back.style.minHeight  = '260px';
   back.classList.add('measuring');
   const bh = back.scrollHeight;
   const fh = front.scrollHeight;
