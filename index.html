@@ -136,6 +136,17 @@
       font-size: 1rem; text-align: center;
       padding: 3rem;
     }
+
+    /* Utility for measuring hidden back face */
+    .card-back.measuring {
+      transform: none !important;
+      -webkit-backface-visibility: visible !important;
+      backface-visibility: visible !important;
+      visibility: visible !important;
+      position: absolute !important;
+      top: -9999px !important;
+      left: -9999px !important;
+    }
   </style>
 </head>
 <body>
@@ -194,6 +205,20 @@ async function init() {
   }
 }
 
+function fitCard() {
+  const inner = document.getElementById('card-inner');
+  const front = inner.querySelector('.card-front');
+  const back  = inner.querySelector('.card-back');
+  back.classList.add('measuring');
+  const bh = back.scrollHeight;
+  const fh = front.scrollHeight;
+  back.classList.remove('measuring');
+  const h = Math.max(bh, fh, 260) + 24;
+  inner.style.minHeight = h + 'px';
+  front.style.minHeight = h + 'px';
+  back.style.minHeight  = h + 'px';
+}
+
 function show() {
   const c = cards[current];
   const scene = document.getElementById('card-scene');
@@ -209,6 +234,8 @@ function show() {
 
   document.getElementById('prev-btn').disabled = current === 0;
   document.getElementById('next-btn').disabled = current === cards.length - 1;
+
+  requestAnimationFrame(fitCard);
 }
 
 function flipCard() {
