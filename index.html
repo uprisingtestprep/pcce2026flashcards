@@ -1,179 +1,141 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Encyclopedia of Pediatric Critical Care - Flashcards</title>
-  <style>
-    :root {
-      --blue:   #1B3A6B;
-      --teal:   #0A7E8C;
-      --ltblue: #E8F4F8;
-      --gray:   #F5F5F5;
-      --white:  #FFFFFF;
-      --text:   #1A1A1A;
-      --muted:  #666;
-      --radius: 12px;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      background: linear-gradient(135deg, var(--blue) 0%, var(--teal) 100%);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 1.5rem 1rem;
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Encyclopedia of Pediatric Critical Care & Emergency Medicine &mdash; Flashcards</title>
+<style>
+  :root {
+    --navy:#2B3A67; --accent:#C97064; --tint:#EDEFF5;
+    --white:#FFFFFF; --text:#1A1A1A; --muted:#666; --radius:12px;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { height:100%; }
+  body {
+    font-family:'Segoe UI', system-ui, sans-serif;
+    background:linear-gradient(135deg, var(--navy) 0%, var(--accent) 160%);
+    /* Pinned, not min-height: the page must never grow, or the controls get
+       pushed below the fold on iOS, where 100dvh and height:100% disagree.
+       The height:100% above is the pre-dvh fallback. */
+    height:100dvh; max-height:100dvh; overflow:hidden;
+    display:flex; flex-direction:column; align-items:center;
+    padding:1.25rem 1rem 1rem; gap:0.75rem;
+  }
+  header { text-align:center; color:#fff; flex-shrink:0; }
+  header .brand { font-size:0.75rem; font-weight:700; letter-spacing:0.1em;
+                   opacity:0.8; text-transform:uppercase; }
+  header h1 { font-size:1.3rem; font-weight:800; margin-top:0.2rem; }
+  header .subtitle { font-size:0.8rem; opacity:0.75; margin-top:0.15rem; }
+  #progress-info { display:flex; align-items:center; gap:0.75rem;
+                    color:rgba(255,255,255,0.85); font-size:0.8rem;
+                    flex-shrink:0; width:100%; max-width:640px; }
+  #bar-track { flex:1; background:rgba(255,255,255,0.25);
+                border-radius:4px; height:5px; }
+  #bar-fill { height:100%; background:#fff; border-radius:4px; transition:width .3s; }
 
-    header {
-      text-align: center;
-      margin-bottom: 1.5rem;
-      color: #fff;
-    }
-    header .brand { font-size: 0.85rem; font-weight: 700; letter-spacing: 0.1em; opacity: 0.8; text-transform: uppercase; }
-    header h1 { font-size: 1.5rem; font-weight: 800; margin-top: 0.25rem; }
-    header .subtitle { font-size: 0.9rem; opacity: 0.75; margin-top: 0.25rem; }
+  .card-scene {
+    width:100%; max-width:640px; perspective:1200px; cursor:pointer;
+    flex:1; min-height:0; display:flex; flex-direction:column;
+    /* WebKit does not clip overflow inside a preserve-3d context, so the
+       answer pane's own clip is dropped there and a long answer paints over
+       the Prev/Next row. This element only sets the perspective and is NOT
+       itself in the 3D context, so its clip is honoured in every engine. */
+    overflow:hidden; border-radius:var(--radius);
+  }
+  .card-inner { position:relative; width:100%; flex:1; min-height:0;
+                 transition:transform .55s cubic-bezier(.4,0,.2,1);
+                 transform-style:preserve-3d; }
+  .card-scene.flipped .card-inner { transform:rotateY(180deg); }
+  .card-face {
+    position:absolute; inset:0;
+    backface-visibility:hidden; -webkit-backface-visibility:hidden;
+    border-radius:var(--radius); display:flex; flex-direction:column;
+    padding:1.5rem 1.75rem; box-shadow:0 12px 40px rgba(0,0,0,.2);
+    overflow:hidden;
+    /* Painting through a mask forces WebKit to allocate a real clipping layer
+       for a 3D-transformed element, which is what makes the overflow:hidden
+       and the rounded corners above actually apply. */
+    -webkit-mask-image:-webkit-radial-gradient(#fff,#000);
+            mask-image:radial-gradient(#fff,#000);
+  }
+  .card-front { background:var(--white); align-items:center; justify-content:center; }
+  .card-back { background:var(--tint); transform:rotateY(180deg); }
+  .card-badge { font-size:0.7rem; font-weight:700; text-transform:uppercase;
+                 letter-spacing:0.08em; background:var(--tint); color:var(--navy);
+                 padding:0.2rem 0.65rem; border-radius:20px;
+                 margin-bottom:0.85rem; flex-shrink:0; align-self:flex-start; }
+  .card-back .card-badge { background:rgba(255,255,255,.75); }
+  .q-text { font-size:1.1rem; font-weight:600; color:var(--navy); line-height:1.55;
+             text-align:center; overflow-y:auto; flex:1; min-height:0;
+             display:flex; align-items:center; justify-content:center;
+             -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
+  .a-label { font-size:0.7rem; font-weight:700; color:var(--accent);
+              text-transform:uppercase; letter-spacing:0.08em;
+              margin-bottom:0.4rem; flex-shrink:0; }
+  .a-text { font-size:0.975rem; color:var(--text); line-height:1.65;
+             overflow-y:auto; flex:1; min-height:0; padding-right:4px;
+             -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
+             scrollbar-width:thin; scrollbar-color:rgba(0,0,0,.3) transparent; }
+  .a-text::-webkit-scrollbar { width:4px; }
+  .a-text::-webkit-scrollbar-track { background:transparent; }
+  .a-text::-webkit-scrollbar-thumb { background:rgba(0,0,0,.3); border-radius:4px; }
+  .tap-hint { flex-shrink:0; margin-top:0.6rem; font-size:0.7rem;
+               color:var(--muted); text-align:center; }
 
-    /* Progress */
-    #progress-info {
-      display: flex; align-items: center; gap: 1rem;
-      color: rgba(255,255,255,0.85); font-size: 0.875rem;
-      margin-bottom: 1rem;
-    }
-    #progress-bar-track {
-      flex: 1; background: rgba(255,255,255,0.25);
-      border-radius: 4px; height: 6px; max-width: 200px;
-    }
-    #progress-bar-fill {
-      height: 100%; background: #fff;
-      border-radius: 4px; transition: width 0.3s;
-    }
+  .controls { display:flex; gap:0.65rem; flex-wrap:nowrap; justify-content:center;
+               flex-shrink:0; width:100%; max-width:640px;
+               padding-bottom:env(safe-area-inset-bottom, 0px); }
+  .btn { padding:0.6rem 1.2rem; border-radius:50px;
+          border:2px solid rgba(255,255,255,.4); background:rgba(255,255,255,.15);
+          color:#fff; font-weight:700; font-size:0.875rem; cursor:pointer;
+          transition:all .2s; white-space:nowrap; flex:1; max-width:160px; }
+  .btn:hover { background:rgba(255,255,255,.3); border-color:rgba(255,255,255,.7); }
+  .btn:active { transform:scale(.96); }
+  .btn:disabled { opacity:.35; cursor:not-allowed; }
+  .btn-primary { background:rgba(255,255,255,.9); color:var(--navy); border-color:transparent; }
+  .btn-primary:hover { background:#fff; }
+  :focus-visible { outline:3px solid #fff; outline-offset:2px; }
+  #loading { color:rgba(255,255,255,.85); text-align:center; padding:3rem; flex:1; }
 
-    /* Card flip */
-    .card-scene {
-      width: 100%; max-width: 640px;
-      perspective: 1200px;
-      margin-bottom: 1.5rem;
-      cursor: pointer;
-    }
-    .card-inner {
-      position: relative;
-      width: 100%; min-height: 260px;
-      transition: transform 0.55s cubic-bezier(.4,0,.2,1);
-      transform-style: preserve-3d;
-    }
-    .card-scene.flipped .card-inner { transform: rotateY(180deg); }
-    .card-face {
-      position: absolute; width: 100%; min-height: 260px;
-      backface-visibility: hidden; -webkit-backface-visibility: hidden;
-      border-radius: var(--radius);
-      display: flex; flex-direction: column;
-      padding: 2rem;
-      box-shadow: 0 12px 40px rgba(0,0,0,0.2);
-    }
-    .card-front {
-      background: var(--white);
-      align-items: center; justify-content: center;
-      text-align: center;
-    }
-    .card-back {
-      background: var(--ltblue);
-      transform: rotateY(180deg);
-      align-items: flex-start; justify-content: flex-start;
-    }
-    .card-badge {
-      font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.08em;
-      background: var(--ltblue); color: var(--teal);
-      padding: 0.25rem 0.75rem; border-radius: 20px;
-      margin-bottom: 1rem;
-    }
-    .card-back .card-badge { background: rgba(10,126,140,0.12); }
-    .card-front .q-text {
-      font-size: 1.15rem; font-weight: 600; color: var(--blue);
-      line-height: 1.55;
-    }
-    .card-back .a-label {
-      font-size: 0.75rem; font-weight: 700; color: var(--teal);
-      text-transform: uppercase; letter-spacing: 0.08em;
-      margin-bottom: 0.5rem;
-    }
-    .card-back .a-text {
-      font-size: 1rem; color: var(--text); line-height: 1.65;
-    }
-    .tap-hint {
-      margin-top: auto;
-      font-size: 0.75rem; color: var(--muted);
-      align-self: center;
-    }
-    .card-back .tap-hint { color: var(--teal); opacity: 0.7; }
-
-    /* Controls */
-    .controls {
-      display: flex; gap: 0.75rem; flex-wrap: wrap;
-      justify-content: center; margin-bottom: 1rem;
-    }
-    .btn {
-      padding: 0.65rem 1.4rem;
-      border-radius: 50px;
-      border: 2px solid rgba(255,255,255,0.4);
-      background: rgba(255,255,255,0.15);
-      color: #fff;
-      font-weight: 700; font-size: 0.9rem;
-      cursor: pointer;
-      transition: all 0.2s;
-      backdrop-filter: blur(4px);
-    }
-    .btn:hover { background: rgba(255,255,255,0.3); border-color: rgba(255,255,255,0.7); }
-    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
-    .btn.btn-primary { background: rgba(255,255,255,0.9); color: var(--blue); border-color: transparent; }
-    .btn.btn-primary:hover { background: #fff; }
-
-    /* Loading */
-    #loading {
-      color: rgba(255,255,255,0.8);
-      font-size: 1rem; text-align: center;
-      padding: 3rem;
-    }
-
-    /* Utility for measuring hidden back face */
-    .card-back.measuring {
-      transform: none !important;
-      -webkit-backface-visibility: visible !important;
-      backface-visibility: visible !important;
-      visibility: visible !important;
-      position: absolute !important;
-      top: -9999px !important;
-      left: -9999px !important;
-    }
-  </style>
+  @media (min-width:768px) {
+    body { padding:1.75rem 1.5rem 1.5rem; gap:1rem; }
+    header h1 { font-size:1.6rem; }
+    .card-face { padding:2rem 2.5rem; }
+    .q-text { font-size:1.2rem; }
+    .a-text { font-size:1.05rem; }
+    .btn { font-size:0.95rem; padding:0.65rem 1.4rem; }
+  }
+  @media (max-width:380px) {
+    .card-face { padding:1rem 1.1rem; }
+    .a-text { font-size:0.875rem; }
+    .btn { padding:0.55rem 0.8rem; font-size:0.8rem; }
+  }
+</style>
 </head>
 <body>
-
 <header>
   <div class="brand">Uprising Test Prep</div>
-  <h1>Pediatric Critical Care &amp; Emergency Medicine</h1>
-  <div class="subtitle">500 Clinical Flashcards</div>
+  <h1>Encyclopedia of Pediatric Critical Care & Emergency Medicine</h1>
+  <div class="subtitle">500 Flashcards</div>
 </header>
 
 <div id="progress-info">
-  <span id="card-counter">Card 1 of 500</span>
-  <div id="progress-bar-track"><div id="progress-bar-fill" style="width:0%"></div></div>
-  <span id="ch-label">Ch 1</span>
+  <span id="counter">Card 1 of 500</span>
+  <div id="bar-track"><div id="bar-fill" style="width:0%"></div></div>
+  <span id="chapter-label"></span>
 </div>
 
 <p id="loading">Loading flashcards...</p>
 
-<div class="card-scene" id="card-scene" style="display:none" onclick="flipCard()">
-  <div class="card-inner" id="card-inner">
+<div class="card-scene" id="scene" style="display:none" onclick="flipCard()">
+  <div class="card-inner" id="inner">
     <div class="card-face card-front">
-      <div class="card-badge" id="front-badge">Chapter 1</div>
+      <div class="card-badge" id="front-badge"></div>
       <div class="q-text" id="q-text"></div>
-      <div class="tap-hint">Tap to reveal answer</div>
+      <div class="tap-hint">Tap to reveal the answer</div>
     </div>
     <div class="card-face card-back">
-      <div class="card-badge" id="back-badge">Answer</div>
+      <div class="card-badge" id="back-badge"></div>
       <div class="a-label">Answer</div>
       <div class="a-text" id="a-text"></div>
       <div class="tap-hint">Tap to flip back</div>
@@ -182,84 +144,69 @@
 </div>
 
 <div class="controls" id="controls" style="display:none">
-  <button class="btn" id="prev-btn" onclick="move(-1)" disabled>&#8592; Prev</button>
-  <button class="btn btn-primary" onclick="shuffleCards()">&#10227; Shuffle</button>
-  <button class="btn" id="next-btn" onclick="move(1)">Next &#8594;</button>
+  <button class="btn" id="prev-btn" onclick="event.stopPropagation();move(-1)">&larr; Prev</button>
+  <button class="btn btn-primary" id="shuffle-btn" onclick="event.stopPropagation();shuffleCards()">Shuffle</button>
+  <button class="btn" id="next-btn" onclick="event.stopPropagation();move(1)">Next &rarr;</button>
 </div>
 
 <script>
-let cards   = [];
-let current = 0;
+let cards = [], current = 0;
 
 async function init() {
   try {
     const res = await fetch('flashcards.json');
     if (!res.ok) throw new Error('Network error');
-    cards = await res.json();
-    document.getElementById('loading').style.display    = 'none';
-    document.getElementById('card-scene').style.display = 'block';
-    document.getElementById('controls').style.display   = 'flex';
+    let data = await res.json();
+    if (!Array.isArray(data)) data = data.cards || [];
+    cards = data;
+    document.getElementById('loading').style.display  = 'none';
+    document.getElementById('scene').style.display    = 'flex';
+    document.getElementById('controls').style.display = 'flex';
     show();
   } catch (e) {
-    document.getElementById('loading').textContent = 'Error loading flashcards. Please try refreshing.';
+    document.getElementById('loading').textContent =
+      'Could not load the flashcards. Please refresh the page.';
   }
 }
 
-function fitCard() {
-  const inner = document.getElementById('card-inner');
-  const front = inner.querySelector('.card-front');
-  const back  = inner.querySelector('.card-back');
-  // Reset to base so previous card's height doesn't inflate the measurement
-  inner.style.minHeight = '260px';
-  front.style.minHeight = '260px';
-  back.style.minHeight  = '260px';
-  back.classList.add('measuring');
-  const bh = back.scrollHeight;
-  const fh = front.scrollHeight;
-  back.classList.remove('measuring');
-  const h = Math.max(bh, fh, 260) + 24;
-  inner.style.minHeight = h + 'px';
-  front.style.minHeight = h + 'px';
-  back.style.minHeight  = h + 'px';
+function chapterLabel(c) {
+  const v = c.chapter;
+  if (v === undefined || v === null || v === '') return '';
+  return String(v).match(/^\d+$/) ? 'Chapter ' + v : String(v);
 }
 
 function show() {
   const c = cards[current];
-  const scene = document.getElementById('card-scene');
-  scene.classList.remove('flipped');
-
-  document.getElementById('q-text').textContent     = c.front;
-  document.getElementById('a-text').textContent     = c.back;
-  document.getElementById('front-badge').textContent = `Chapter ${c.chapter}`;
-  document.getElementById('back-badge').textContent  = `Chapter ${c.chapter}`;
-  document.getElementById('card-counter').textContent = `Card ${current+1} of ${cards.length}`;
-  document.getElementById('ch-label').textContent     = `Ch ${c.chapter}`;
-  document.getElementById('progress-bar-fill').style.width = `${((current+1)/cards.length*100).toFixed(1)}%`;
-
+  document.getElementById('scene').classList.remove('flipped');
+  document.getElementById('a-text').scrollTop = 0;
+  document.getElementById('q-text').scrollTop = 0;
+  const label = chapterLabel(c);
+  document.getElementById('q-text').textContent      = c.front;
+  document.getElementById('a-text').textContent      = c.back;
+  document.getElementById('front-badge').textContent = label;
+  document.getElementById('back-badge').textContent  = label;
+  document.getElementById('counter').textContent     = `Card ${current + 1} of ${cards.length}`;
+  document.getElementById('chapter-label').textContent = label;
+  document.getElementById('bar-fill').style.width =
+    `${((current + 1) / cards.length * 100).toFixed(1)}%`;
   document.getElementById('prev-btn').disabled = current === 0;
   document.getElementById('next-btn').disabled = current === cards.length - 1;
-
-  requestAnimationFrame(fitCard);
 }
 
-function flipCard() {
-  document.getElementById('card-scene').classList.toggle('flipped');
-}
+function flipCard() { document.getElementById('scene').classList.toggle('flipped'); }
 
 function move(dir) {
   const next = current + dir;
   if (next < 0 || next >= cards.length) return;
-  current = next;
-  show();
+  current = next; show();
 }
 
 function shuffleCards() {
   for (let i = cards.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i+1));
+    const j = Math.floor(Math.random() * (i + 1));
     [cards[i], cards[j]] = [cards[j], cards[i]];
   }
-  current = 0;
-  show();
+  current = 0; show();
 }
 
 document.addEventListener('keydown', e => {
